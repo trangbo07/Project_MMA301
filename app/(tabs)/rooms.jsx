@@ -1,13 +1,19 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, StyleSheet, TextInput, TouchableOpacity,
-  FlatList, Image, ActivityIndicator, Modal, ScrollView, Dimensions,
+    ActivityIndicator,
+    Dimensions,
+    FlatList, Image,
+    Modal,
+    StyleSheet,
+    Text,
+    TextInput, TouchableOpacity,
+    View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter, useLocalSearchParams } from 'expo-router';
-import { COLORS, FONTS, SPACING, RADIUS, SHADOWS } from '../../constants/theme';
 import supabase from '../../config/supabaseClient';
+import { COLORS, FONTS, RADIUS, SHADOWS, SPACING } from '../../constants/theme';
 
 const { width } = Dimensions.get('window');
 

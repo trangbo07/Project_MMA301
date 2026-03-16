@@ -1,7 +1,7 @@
-import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, FONTS } from '../../constants/theme';
+import { Tabs } from 'expo-router';
 import { Platform } from 'react-native';
+import { COLORS, FONTS } from '../../constants/theme';
 
 export default function TabsLayout() {
   return (

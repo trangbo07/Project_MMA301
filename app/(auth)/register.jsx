@@ -1,13 +1,18 @@
-import React, { useState } from 'react';
-import {
-  View, Text, StyleSheet, TextInput, TouchableOpacity,
-  KeyboardAvoidingView, Platform, ScrollView, Alert,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { COLORS, FONTS, SPACING, RADIUS } from '../../constants/theme';
+import React, { useState } from 'react';
+import {
+    Alert,
+    KeyboardAvoidingView, Platform, ScrollView,
+    StyleSheet,
+    Text,
+    TextInput, TouchableOpacity,
+    View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import supabase from '../../config/supabaseClient';
+import { COLORS, FONTS, RADIUS, SPACING } from '../../constants/theme';
+import { signInGoogleNative } from '../../services/googleNativeAuth';
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -17,7 +22,36 @@ export default function RegisterScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const navigateByRole = async (user) => {
+    const roleMeta = String(user?.user_metadata?.role || '').trim().toLowerCase();
+    if (roleMeta === 'admin') {
+      router.replace('/admin');
+      return;
+    }
+
+    try {
+      let { data: prof } = await supabase
+        .from('profiles').select('id, role').eq('id', user?.id).maybeSingle();
+      if (!prof && user?.id) {
+        await supabase.from('profiles').insert({
+          id: user.id,
+          name: user.user_metadata?.full_name || user.email || 'User',
+          role: 'renter',
+        });
+        const reget = await supabase.from('profiles').select('id, role').eq('id', user.id).maybeSingle();
+        prof = reget.data;
+      }
+      if (String(prof?.role || '').toLowerCase() === 'admin') {
+        router.replace('/admin');
+        return;
+      }
+    } catch (_) {}
+
+    router.replace('/(tabs)');
+  };
 
   const handleRegister = async () => {
     setError('');
@@ -43,6 +77,22 @@ export default function RegisterScreen() {
       }
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }
+  };
+
+  const handleGoogleRegister = async () => {
+    setError('');
+    setGoogleLoading(true);
+    try {
+      const user = await signInGoogleNative();
+      if (!user) return;
+      await navigateByRole(user);
+    } catch (e) {
+      const msg = e?.message || 'Đăng ký Google thất bại';
+      setError(msg);
+      Alert.alert('Google Sign-Up', msg);
+    } finally {
+      setGoogleLoading(false);
+    }
   };
 
   return (
@@ -101,10 +151,17 @@ export default function RegisterScreen() {
               <View style={styles.separatorLine} />
             </View>
 
-            <TouchableOpacity style={styles.googleBtn}>
+            <TouchableOpacity
+              style={[styles.googleBtn, googleLoading && { opacity: 0.7 }]}
+              onPress={handleGoogleRegister}
+              disabled={googleLoading || loading}
+            >
               <Ionicons name="logo-google" size={20} color="#DB4437" />
-              <Text style={styles.googleBtnText}>Đăng ký với Google</Text>
+              <Text style={styles.googleBtnText}>
+                {googleLoading ? 'Đang mở Google...' : 'Đăng ký với Google'}
+              </Text>
             </TouchableOpacity>
+            <Text style={styles.googleHint}>Google Sign-Up chỉ dùng trên app mobile.</Text>
 
             <View style={styles.loginRow}>
               <Text style={styles.loginText}>Đã có tài khoản? </Text>
@@ -152,6 +209,12 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md, paddingVertical: SPACING.md,
   },
   googleBtnText: { marginLeft: SPACING.sm, fontSize: FONTS.sizes.md, fontWeight: '600', color: COLORS.gray700 },
+  googleHint: {
+    marginTop: SPACING.sm,
+    textAlign: 'center',
+    fontSize: FONTS.sizes.xs,
+    color: COLORS.gray500,
+  },
   loginRow: { flexDirection: 'row', justifyContent: 'center', marginTop: SPACING.xl },
   loginText: { fontSize: FONTS.sizes.md, color: COLORS.gray500 },
   loginLink: { fontSize: FONTS.sizes.md, color: COLORS.primary, fontWeight: '600' },

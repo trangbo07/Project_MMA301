@@ -1,13 +1,18 @@
-import React, { useState } from 'react';
-import {
-  View, Text, StyleSheet, TextInput, TouchableOpacity,
-  KeyboardAvoidingView, Platform, ScrollView, Alert,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { COLORS, FONTS, SPACING, RADIUS, SHADOWS } from '../../constants/theme';
+import React, { useState } from 'react';
+import {
+    Alert,
+    KeyboardAvoidingView, Platform, ScrollView,
+    StyleSheet,
+    Text,
+    TextInput, TouchableOpacity,
+    View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import supabase from '../../config/supabaseClient';
+import { COLORS, FONTS, RADIUS, SPACING } from '../../constants/theme';
+import { signInGoogleNative } from '../../services/googleNativeAuth';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -15,7 +20,36 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const navigateByRole = async (user) => {
+    const roleMeta = String(user?.user_metadata?.role || '').trim().toLowerCase();
+    if (roleMeta === 'admin') {
+      router.replace('/admin');
+      return;
+    }
+
+    try {
+      let { data: prof } = await supabase
+        .from('profiles').select('id, role').eq('id', user?.id).maybeSingle();
+      if (!prof && user?.id) {
+        await supabase.from('profiles').insert({
+          id: user.id,
+          name: user.user_metadata?.full_name || user.email || 'User',
+          role: 'renter',
+        });
+        const reget = await supabase.from('profiles').select('id, role').eq('id', user.id).maybeSingle();
+        prof = reget.data;
+      }
+      if (String(prof?.role || '').toLowerCase() === 'admin') {
+        router.replace('/admin');
+        return;
+      }
+    } catch (_) {}
+
+    router.replace('/(tabs)');
+  };
 
   const handleLogin = async () => {
     if (!email || !password) { setError('Vui lòng nhập email và mật khẩu'); return; }
@@ -25,41 +59,27 @@ export default function LoginScreen() {
       const { data, error: err } = await supabase.auth.signInWithPassword({ email, password });
       if (err) { setError(err.message); return; }
 
-      // Check role
       const { data: got } = await supabase.auth.getUser();
       const u = got?.user || data?.user;
-      const roleMeta = String(u?.user_metadata?.role || '').trim().toLowerCase();
-
-      if (roleMeta === 'admin') {
-        router.replace('/admin');
-        return;
-      }
-
-      try {
-        let { data: prof } = await supabase
-          .from('profiles').select('id, role').eq('id', u?.id).maybeSingle();
-        if (!prof && u?.id) {
-          await supabase.from('profiles').insert({ id: u.id, name: u.email || 'User', role: 'renter' });
-          const reget = await supabase.from('profiles').select('id, role').eq('id', u.id).maybeSingle();
-          prof = reget.data;
-        }
-        if (String(prof?.role || '').toLowerCase() === 'admin') {
-          router.replace('/admin');
-          return;
-        }
-      } catch (_) {}
-
-      router.replace('/(tabs)');
+      await navigateByRole(u);
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }
   };
 
   const handleGoogleLogin = async () => {
-    Alert.alert(
-      'Google Sign-In',
-      'Trên mobile cần cấu hình Google Client ID riêng. Vui lòng xem hướng dẫn trong README.',
-      [{ text: 'OK' }]
-    );
+    setError('');
+    setGoogleLoading(true);
+    try {
+      const user = await signInGoogleNative();
+      if (!user) return;
+      await navigateByRole(user);
+    } catch (e) {
+      const msg = e?.message || 'Đăng nhập Google thất bại';
+      setError(msg);
+      Alert.alert('Google Sign-In', msg);
+    } finally {
+      setGoogleLoading(false);
+    }
   };
 
   return (
@@ -128,10 +148,17 @@ export default function LoginScreen() {
             </View>
 
             {/* Google Login */}
-            <TouchableOpacity style={styles.googleBtn} onPress={handleGoogleLogin}>
+            <TouchableOpacity
+              style={[styles.googleBtn, googleLoading && styles.loginBtnDisabled]}
+              onPress={handleGoogleLogin}
+              disabled={googleLoading || loading}
+            >
               <Ionicons name="logo-google" size={20} color="#DB4437" />
-              <Text style={styles.googleBtnText}>Đăng nhập với Google</Text>
+              <Text style={styles.googleBtnText}>
+                {googleLoading ? 'Đang mở Google...' : 'Đăng nhập với Google'}
+              </Text>
             </TouchableOpacity>
+            <Text style={styles.googleHint}>Google Sign-In chỉ dùng trên app mobile.</Text>
 
             {/* Register Link */}
             <View style={styles.registerRow}>
@@ -183,6 +210,12 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md, paddingVertical: SPACING.md,
   },
   googleBtnText: { marginLeft: SPACING.sm, fontSize: FONTS.sizes.md, fontWeight: '600', color: COLORS.gray700 },
+  googleHint: {
+    marginTop: SPACING.sm,
+    textAlign: 'center',
+    fontSize: FONTS.sizes.xs,
+    color: COLORS.gray500,
+  },
   registerRow: { flexDirection: 'row', justifyContent: 'center', marginTop: SPACING.xl },
   registerText: { fontSize: FONTS.sizes.md, color: COLORS.gray500 },
   registerLink: { fontSize: FONTS.sizes.md, color: COLORS.primary, fontWeight: '600' },

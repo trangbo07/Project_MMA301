@@ -1,15 +1,29 @@
-import React, { useState, useEffect } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, TextInput,
-  TouchableOpacity, Image, Dimensions, FlatList,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { COLORS, FONTS, SPACING, RADIUS, SHADOWS } from '../../constants/theme';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+    ActivityIndicator,
+    Dimensions, FlatList,
+    Image,
+  Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import supabase from '../../config/supabaseClient';
+import { COLORS, FONTS, RADIUS, SHADOWS, SPACING } from '../../constants/theme';
+import { formatBudgetHint, suggestRooms } from '../../services/aiRoomSuggestion';
 
 const { width } = Dimensions.get('window');
+const AI_EXAMPLE_PROMPTS = [
+  'Phòng dưới 3 triệu, gần khu Hòa Lạc',
+  'Tìm phòng rộng trên 25m2, giá tầm 4 triệu',
+  'Cần phòng còn trống, ưu tiên gần trường',
+];
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -18,6 +32,12 @@ export default function HomeScreen() {
   const [searchText, setSearchText] = useState('');
   const [activeTab, setActiveTab] = useState('all');
   const [hotRooms, setHotRooms] = useState([]);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState([]);
+  const [aiSummary, setAiSummary] = useState(null);
+  const [aiPreference, setAiPreference] = useState(null);
+  const [isChatOpen, setIsChatOpen] = useState(false);
 
   useEffect(() => {
     checkAuth();
@@ -44,6 +64,42 @@ export default function HomeScreen() {
   const handleSearch = () => {
     router.push({ pathname: '/(tabs)/rooms', params: { q: searchText } });
   };
+
+  const fetchRoomsForSuggestion = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('rooms')
+      .select('id, title, address, price, status, area, banner, created_at')
+      .order('created_at', { ascending: false })
+      .limit(120);
+
+    if (error) throw error;
+    return data || [];
+  }, []);
+
+  const handleAiSuggest = useCallback(async (promptOverride) => {
+    const normalizedPrompt = String(promptOverride ?? aiPrompt).trim();
+    if (!normalizedPrompt) {
+      setAiSuggestions([]);
+      setAiSummary(null);
+      setAiPreference(null);
+      return;
+    }
+
+    try {
+      setAiLoading(true);
+      const rooms = await fetchRoomsForSuggestion();
+      const result = suggestRooms(rooms, normalizedPrompt, 4);
+      setAiSuggestions(result.ranked || []);
+      setAiSummary(result.summary || null);
+      setAiPreference(result.preference || null);
+    } catch (_) {
+      setAiSuggestions([]);
+      setAiSummary(null);
+      setAiPreference(null);
+    } finally {
+      setAiLoading(false);
+    }
+  }, [aiPrompt, fetchRoomsForSuggestion]);
 
   const renderRoomCard = ({ item }) => (
     <TouchableOpacity
@@ -153,6 +209,7 @@ export default function HomeScreen() {
             <Ionicons name="search" size={18} color={COLORS.white} />
             <Text style={styles.searchBtnText}>Tìm kiếm</Text>
           </TouchableOpacity>
+
         </View>
 
         {/* Promo Banners */}
@@ -198,8 +255,97 @@ export default function HomeScreen() {
           scrollEnabled
         />
 
-        <View style={{ height: 40 }} />
+        <View style={{ height: 120 }} />
       </ScrollView>
+
+      {isChatOpen && (
+        <View style={styles.chatPanel}>
+          <View style={styles.chatPanelHeader}>
+            <View style={styles.chatPanelTitleWrap}>
+              <Ionicons name="sparkles" size={16} color={COLORS.warning} />
+              <Text style={styles.chatPanelTitle}>Trợ lý tìm phòng</Text>
+            </View>
+            <TouchableOpacity style={styles.chatCloseBtn} onPress={() => setIsChatOpen(false)}>
+              <Ionicons name="close" size={18} color={COLORS.gray600} />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.aiInputRow}>
+            <TextInput
+              style={styles.aiInput}
+              placeholder="Nhắn nhu cầu của bạn..."
+              placeholderTextColor={COLORS.gray400}
+              value={aiPrompt}
+              onChangeText={setAiPrompt}
+              onSubmitEditing={() => handleAiSuggest()}
+              returnKeyType="send"
+            />
+            <TouchableOpacity style={styles.aiSendBtn} onPress={() => handleAiSuggest()}>
+              <Ionicons name="send" size={16} color={COLORS.white} />
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aiPromptWrap}>
+            {AI_EXAMPLE_PROMPTS.map((example) => (
+              <TouchableOpacity
+                key={example}
+                style={styles.aiPromptChip}
+                onPress={() => {
+                  setAiPrompt(example);
+                  handleAiSuggest(example);
+                }}
+              >
+                <Text style={styles.aiPromptChipText}>{example}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+
+          <ScrollView style={styles.chatResultScroll} showsVerticalScrollIndicator={false}>
+            {aiLoading ? (
+              <ActivityIndicator size="small" color={COLORS.primary} style={{ marginTop: SPACING.sm }} />
+            ) : aiSuggestions.length > 0 ? (
+              <View style={styles.aiResultList}>
+                {aiSummary?.hasPrompt && (
+                  <Text style={styles.aiHintText}>{formatBudgetHint(aiPreference)}</Text>
+                )}
+                {aiSuggestions.map((item) => (
+                  <TouchableOpacity
+                    key={String(item.room.id)}
+                    style={styles.aiResultItem}
+                    onPress={() => router.push(`/room/${item.room.id}`)}
+                    activeOpacity={0.85}
+                  >
+                    <View style={styles.aiResultTextWrap}>
+                      <Text style={styles.aiResultTitle} numberOfLines={1}>{item.room.title}</Text>
+                      <Text style={styles.aiResultMeta} numberOfLines={1}>
+                        {(Number(item.room.price) / 1000000).toFixed(1)} triệu • {item.room.area}m² • {item.room.address}
+                      </Text>
+                      <Text style={styles.aiResultReason} numberOfLines={1}>
+                        {item.reasons.slice(0, 2).join(' • ') || 'Phù hợp với nhu cầu'}
+                      </Text>
+                    </View>
+                    <View style={styles.aiScoreBadge}>
+                      <Text style={styles.aiScoreText}>{item.score}</Text>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : aiSummary?.hasPrompt ? (
+              <Text style={styles.aiEmptyText}>Chưa có gợi ý phù hợp, bạn thử mô tả rõ hơn.</Text>
+            ) : (
+              <Text style={styles.aiEmptyText}>Bấm prompt mẫu hoặc nhập nhu cầu để nhận gợi ý.</Text>
+            )}
+          </ScrollView>
+        </View>
+      )}
+
+      <TouchableOpacity
+        style={styles.chatFab}
+        activeOpacity={0.85}
+        onPress={() => setIsChatOpen((prev) => !prev)}
+      >
+        <Ionicons name="chatbubble-ellipses" size={22} color={COLORS.white} />
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }
@@ -257,6 +403,109 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.md,
   },
   searchBtnText: { color: COLORS.white, fontWeight: '700', fontSize: FONTS.sizes.md, marginLeft: SPACING.sm },
+  chatFab: {
+    position: 'absolute',
+    right: SPACING.lg,
+    bottom: Platform.OS === 'ios' ? 106 : 86,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    borderWidth: 4,
+    borderColor: COLORS.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#7c3aed',
+    ...SHADOWS.large,
+  },
+  chatPanel: {
+    position: 'absolute',
+    right: SPACING.lg,
+    left: SPACING.lg,
+    bottom: Platform.OS === 'ios' ? 174 : 154,
+    maxHeight: 400,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: '#ddd6fe',
+    padding: SPACING.md,
+    ...SHADOWS.large,
+  },
+  chatPanelHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.sm,
+  },
+  chatPanelTitleWrap: { flexDirection: 'row', alignItems: 'center' },
+  chatPanelTitle: { marginLeft: 6, fontSize: FONTS.sizes.sm, fontWeight: '700', color: COLORS.gray800 },
+  chatCloseBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.gray100,
+  },
+  aiInputRow: { flexDirection: 'row', alignItems: 'center' },
+  aiInput: {
+    flex: 1,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    color: COLORS.text,
+    fontSize: FONTS.sizes.sm,
+  },
+  aiSendBtn: {
+    marginLeft: SPACING.sm,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primary,
+  },
+  aiPromptWrap: { paddingTop: SPACING.sm },
+  chatResultScroll: { maxHeight: 255 },
+  aiPromptChip: {
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+    borderRadius: RADIUS.full,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 6,
+    marginRight: SPACING.sm,
+    backgroundColor: COLORS.white,
+  },
+  aiPromptChipText: { fontSize: FONTS.sizes.xs, color: COLORS.gray700 },
+  aiResultList: { marginTop: SPACING.sm },
+  aiHintText: { fontSize: FONTS.sizes.xs, color: COLORS.gray600, marginBottom: SPACING.xs },
+  aiResultItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: '#dbeafe',
+    borderRadius: RADIUS.md,
+    padding: SPACING.sm,
+    marginBottom: SPACING.xs,
+  },
+  aiResultTextWrap: { flex: 1 },
+  aiResultTitle: { fontSize: FONTS.sizes.sm, fontWeight: '700', color: COLORS.gray800 },
+  aiResultMeta: { fontSize: FONTS.sizes.xs, color: COLORS.gray600, marginTop: 2 },
+  aiResultReason: { fontSize: FONTS.sizes.xs, color: COLORS.primary, marginTop: 2 },
+  aiScoreBadge: {
+    minWidth: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+    backgroundColor: '#e0f2fe',
+  },
+  aiScoreText: { fontSize: FONTS.sizes.sm, fontWeight: '800', color: COLORS.primaryDark },
+  aiEmptyText: { marginTop: SPACING.sm, fontSize: FONTS.sizes.xs, color: COLORS.gray600 },
   // Promo
   promoScroll: { marginTop: SPACING.xl },
   promoBanner: {
