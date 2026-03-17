@@ -237,7 +237,11 @@ export default function ProfileScreen() {
           <MenuItem icon="calendar-outline" label="Đặt phòng của tôi" onPress={() => router.push('/my-bookings')} />
           <MenuItem icon="heart-outline" label="Phòng yêu thích" onPress={() => router.push('/(tabs)/favorites')} />
           <MenuItem icon="chatbubble-ellipses-outline" label="Hỗ trợ và phản hồi" />
-          <MenuItem icon="notifications-outline" label="Thông báo" />
+          <MenuItem
+            icon="notifications-outline"
+            label="Thông báo"
+            onPress={() => router.push('/notifications')}
+          />
           <MenuItem
             icon="settings-outline"
             label="Admin Dashboard"

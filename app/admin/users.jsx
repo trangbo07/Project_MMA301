@@ -29,6 +29,8 @@ export default function AdminUsersScreen() {
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   const [showForm, setShowForm] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
@@ -55,6 +57,9 @@ export default function AdminUsersScreen() {
   useEffect(() => {
     fetchUsers();
   }, [fetchUsers]);
+
+  const totalPages = Math.max(1, Math.ceil(users.length / pageSize));
+  const pagedUsers = users.slice((page - 1) * pageSize, page * pageSize);
 
   const openCreateForm = () => {
     setEditingUser(null);
@@ -225,7 +230,9 @@ export default function AdminUsersScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={22} color={COLORS.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Quản lý người dùng</Text>
+        <Text style={styles.headerTitle}>
+          Quản lý người dùng ({users.length}) • Trang {page}/{totalPages}
+        </Text>
         <TouchableOpacity style={styles.headerAddBtn} onPress={openCreateForm}>
           <Ionicons name="person-add-outline" size={22} color={COLORS.primary} />
         </TouchableOpacity>
@@ -235,7 +242,7 @@ export default function AdminUsersScreen() {
         <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 40 }} />
       ) : (
         <FlatList
-          data={users}
+          data={pagedUsers}
           renderItem={renderItem}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={{ padding: SPACING.lg }}
@@ -248,6 +255,29 @@ export default function AdminUsersScreen() {
                 Khi người dùng đăng ký/đăng nhập, danh sách sẽ hiển thị tại đây.
               </Text>
             </View>
+          }
+          ListFooterComponent={
+            users.length > 0 ? (
+              <View style={styles.pagination}>
+                <TouchableOpacity
+                  style={[styles.pageBtn, page <= 1 && styles.pageBtnDisabled]}
+                  disabled={page <= 1}
+                  onPress={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <Text style={styles.pageBtnText}>← Trước</Text>
+                </TouchableOpacity>
+                <Text style={styles.pageInfo}>
+                  {page}/{totalPages}
+                </Text>
+                <TouchableOpacity
+                  style={[styles.pageBtn, page >= totalPages && styles.pageBtnDisabled]}
+                  disabled={page >= totalPages}
+                  onPress={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  <Text style={styles.pageBtnText}>Sau →</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null
           }
         />
       )}
@@ -414,6 +444,32 @@ const styles = StyleSheet.create({
     color: COLORS.gray400,
     marginTop: SPACING.sm,
     textAlign: 'center',
+  },
+  pagination: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: SPACING.lg,
+  },
+  pageBtn: {
+    backgroundColor: COLORS.primary,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.sm,
+  },
+  pageBtnDisabled: {
+    backgroundColor: COLORS.gray300,
+  },
+  pageBtnText: {
+    color: COLORS.white,
+    fontSize: FONTS.sizes.sm,
+    fontWeight: '600',
+  },
+  pageInfo: {
+    marginHorizontal: SPACING.lg,
+    fontSize: FONTS.sizes.sm,
+    color: COLORS.gray600,
+    fontWeight: '600',
   },
   modalOverlay: {
     flex: 1,

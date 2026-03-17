@@ -23,6 +23,8 @@ export default function ManageRoomsScreen() {
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   const [showForm, setShowForm] = useState(false);
   const [editingRoom, setEditingRoom] = useState(null);
@@ -48,6 +50,9 @@ export default function ManageRoomsScreen() {
   }, []);
 
   useEffect(() => { fetchRooms(); }, [fetchRooms]);
+
+  const totalPages = Math.max(1, Math.ceil(rooms.length / pageSize));
+  const pagedRooms = rooms.slice((page - 1) * pageSize, page * pageSize);
 
   const openCreateForm = () => {
     setEditingRoom(null);
@@ -210,7 +215,9 @@ export default function ManageRoomsScreen() {
           <Ionicons name="arrow-back" size={22} color={COLORS.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Quản lý phòng</Text>
-        <Text style={styles.totalText}>{rooms.length} phòng</Text>
+        <Text style={styles.totalText}>
+          {rooms.length} phòng • Trang {page}/{totalPages}
+        </Text>
         <TouchableOpacity style={styles.addBtn} onPress={openCreateForm}>
           <Ionicons name="add-circle-outline" size={24} color={COLORS.primary} />
         </TouchableOpacity>
@@ -220,7 +227,7 @@ export default function ManageRoomsScreen() {
         <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 40 }} />
       ) : (
         <FlatList
-          data={rooms}
+          data={pagedRooms}
           renderItem={renderItem}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={{ padding: SPACING.lg }}
@@ -230,6 +237,29 @@ export default function ManageRoomsScreen() {
               <Ionicons name="home-outline" size={48} color={COLORS.gray300} />
               <Text style={styles.emptyText}>Chưa có phòng nào</Text>
             </View>
+          }
+          ListFooterComponent={
+            rooms.length > 0 ? (
+              <View style={styles.pagination}>
+                <TouchableOpacity
+                  style={[styles.pageBtn, page <= 1 && styles.pageBtnDisabled]}
+                  disabled={page <= 1}
+                  onPress={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <Text style={styles.pageBtnText}>← Trước</Text>
+                </TouchableOpacity>
+                <Text style={styles.pageInfo}>
+                  {page}/{totalPages}
+                </Text>
+                <TouchableOpacity
+                  style={[styles.pageBtn, page >= totalPages && styles.pageBtnDisabled]}
+                  disabled={page >= totalPages}
+                  onPress={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  <Text style={styles.pageBtnText}>Sau →</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null
           }
         />
       )}
@@ -439,6 +469,32 @@ const styles = StyleSheet.create({
   statusText: { fontSize: FONTS.sizes.xs, fontWeight: '600' },
   emptyContainer: { alignItems: 'center', paddingVertical: 60 },
   emptyText: { fontSize: FONTS.sizes.md, color: COLORS.gray400, marginTop: SPACING.md },
+  pagination: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: SPACING.lg,
+  },
+  pageBtn: {
+    backgroundColor: COLORS.primary,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.sm,
+  },
+  pageBtnDisabled: {
+    backgroundColor: COLORS.gray300,
+  },
+  pageBtnText: {
+    color: COLORS.white,
+    fontSize: FONTS.sizes.sm,
+    fontWeight: '600',
+  },
+  pageInfo: {
+    marginHorizontal: SPACING.lg,
+    fontSize: FONTS.sizes.sm,
+    color: COLORS.gray600,
+    fontWeight: '600',
+  },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.4)',

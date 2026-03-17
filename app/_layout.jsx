@@ -19,6 +19,8 @@ export default function RootLayout() {
         <Stack.Screen name="my-bookings" options={{ headerShown: false }} />
         <Stack.Screen name="admin/index" options={{ headerShown: false }} />
         <Stack.Screen name="admin/rooms" options={{ headerShown: false }} />
+        <Stack.Screen name="notifications" options={{ headerShown: false }} />
+        <Stack.Screen name="admin/notifications" options={{ headerShown: false }} />
       </Stack>
     </>
   );

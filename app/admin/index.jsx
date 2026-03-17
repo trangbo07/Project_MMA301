@@ -50,6 +50,13 @@ export default function AdminDashboard() {
       enabled: true,
     },
     {
+      icon: 'notifications-outline',
+      title: 'Thông báo',
+      desc: 'Gửi thông báo tới người dùng',
+      route: '/admin/notifications',
+      enabled: true,
+    },
+    {
       icon: 'people-outline',
       title: 'Người dùng',
       desc: 'Quản lý vai trò, khóa/mở tài khoản',
@@ -69,9 +76,14 @@ export default function AdminDashboard() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.headerBackBtn}>
-          <Ionicons name="arrow-back" size={22} color={COLORS.white} />
-        </TouchableOpacity>
+        <View style={styles.headerLeft}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.headerBackBtn}>
+            <Ionicons name="arrow-back" size={22} color={COLORS.white} />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => router.replace('/(tabs)')} style={styles.headerHomeBtn}>
+            <Ionicons name="home-outline" size={22} color={COLORS.white} />
+          </TouchableOpacity>
+        </View>
         <View style={styles.headerInfo}>
           <Text style={styles.headerTitle}>Bảng điều khiển Admin</Text>
           <Text style={styles.headerSubtitle}>Quản lý toàn bộ hệ thống phòng trọ</Text>
@@ -157,9 +169,18 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: RADIUS.xl,
     ...SHADOWS.small,
   },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: SPACING.sm,
+  },
   headerBackBtn: {
     padding: SPACING.sm,
-    marginRight: SPACING.sm,
+    marginRight: SPACING.xs,
+  },
+  headerHomeBtn: {
+    padding: SPACING.sm,
+    marginLeft: SPACING.xs,
   },
   headerInfo: {
     flex: 1,

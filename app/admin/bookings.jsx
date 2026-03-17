@@ -25,14 +25,27 @@ export default function AdminBookingsScreen() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
+  const [adminId, setAdminId] = useState(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const { data } = await supabase.auth.getUser();
+        setAdminId(data?.user?.id || null);
+      } catch {
+        setAdminId(null);
+      }
+    })();
+  }, []);
 
   const fetchBookings = useCallback(async () => {
     try {
       setLoading(true);
-      // Giả định bảng "bookings" với các cột cơ bản
       const { data, error } = await supabase
         .from('bookings')
-        .select('id, room_name, user_email, status, created_at, move_in_date, total_price')
+        .select(
+          'id, room_id, user_id, check_in_date, check_out_date, guests_count, total_price, status, message, rejection_reason, approved_by, approved_at, created_at, updated_at',
+        )
         .order('created_at', { ascending: false });
       if (error) throw error;
       setBookings(data || []);
@@ -59,9 +72,16 @@ export default function AdminBookingsScreen() {
           onPress: async () => {
             try {
               setUpdatingId(id);
+              const payload = {
+                status: nextStatus,
+              };
+              if (nextStatus === 'confirmed' || nextStatus === 'canceled') {
+                payload.approved_by = adminId || null;
+                payload.approved_at = new Date().toISOString();
+              }
               const { error } = await supabase
                 .from('bookings')
-                .update({ status: nextStatus })
+                .update(payload)
                 .eq('id', id);
               if (error) throw error;
               await fetchBookings();
@@ -84,7 +104,7 @@ export default function AdminBookingsScreen() {
       <View style={styles.card}>
         <View style={styles.cardHeader}>
           <Text style={styles.cardTitle} numberOfLines={2}>
-            {item.room_name || 'Phòng trọ'}
+            Đơn đặt phòng
           </Text>
           <View style={[styles.badge, { backgroundColor: s.bg }]}>
             <Text style={[styles.badgeText, { color: s.color }]}>{s.label}</Text>
@@ -93,18 +113,29 @@ export default function AdminBookingsScreen() {
 
         <View style={styles.infoRow}>
           <Ionicons name="person-outline" size={14} color={COLORS.gray500} />
-          <Text style={styles.infoText}>{item.user_email || 'Ẩn danh'}</Text>
+          <Text style={styles.infoText}>
+            Người đặt: {item.user_id ? item.user_id : 'Ẩn danh'}
+          </Text>
         </View>
 
         <View style={styles.infoRow}>
           <Ionicons name="calendar-outline" size={14} color={COLORS.gray500} />
-          <Text style={styles.infoText}>Ngày đặt: {item.created_at?.slice(0, 10) || '-'}</Text>
+          <Text style={styles.infoText}>Ngày tạo đơn: {item.created_at?.slice(0, 10) || '-'}</Text>
         </View>
 
         <View style={styles.infoRow}>
           <Ionicons name="home-outline" size={14} color={COLORS.gray500} />
-          <Text style={styles.infoText}>Nhận phòng: {item.move_in_date?.slice(0, 10) || '-'}</Text>
+          <Text style={styles.infoText}>
+            Nhận phòng: {item.check_in_date || '-'} • Trả phòng: {item.check_out_date || '-'}
+          </Text>
         </View>
+
+        {item.guests_count != null && (
+          <View style={styles.infoRow}>
+            <Ionicons name="people-outline" size={14} color={COLORS.gray500} />
+            <Text style={styles.infoText}>Số khách: {item.guests_count}</Text>
+          </View>
+        )}
 
         {!!item.total_price && (
           <View style={styles.infoRow}>
@@ -115,7 +146,45 @@ export default function AdminBookingsScreen() {
           </View>
         )}
 
+        {item.message && (
+          <View style={styles.infoRow}>
+            <Ionicons name="chatbubble-ellipses-outline" size={14} color={COLORS.gray500} />
+            <Text style={styles.infoText} numberOfLines={2}>
+              Ghi chú: {item.message}
+            </Text>
+          </View>
+        )}
+
+        {item.status === 'canceled' && item.rejection_reason && (
+          <View style={styles.infoRow}>
+            <Ionicons name="alert-circle-outline" size={14} color={COLORS.danger} />
+            <Text style={[styles.infoText, { color: COLORS.danger }]} numberOfLines={2}>
+              Lý do hủy: {item.rejection_reason}
+            </Text>
+          </View>
+        )}
+
+        {item.approved_at && (
+          <View style={styles.infoRow}>
+            <Ionicons name="checkmark-done-outline" size={14} color={COLORS.gray500} />
+            <Text style={styles.infoText}>
+              Duyệt lúc: {item.approved_at?.slice(0, 10) || '-'}
+            </Text>
+          </View>
+        )}
+
         <View style={styles.cardActions}>
+          <View style={styles.cardActionsLeft}>
+            {item.room_id && (
+              <TouchableOpacity
+                style={styles.linkBtn}
+                onPress={() => router.push(`/room/${item.room_id}`)}
+              >
+                <Ionicons name="eye-outline" size={14} color={COLORS.primary} />
+                <Text style={styles.linkBtnText}>Xem phòng</Text>
+              </TouchableOpacity>
+            )}
+          </View>
           {item.status === 'pending' && (
             <>
               <TouchableOpacity
@@ -238,10 +307,15 @@ const styles = StyleSheet.create({
   },
   cardActions: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
+    justifyContent: 'space-between',
     marginTop: SPACING.md,
     flexWrap: 'wrap',
     gap: SPACING.sm,
+  },
+  cardActionsLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
   },
   actionBtn: {
     borderRadius: RADIUS.md,
@@ -274,6 +348,19 @@ const styles = StyleSheet.create({
   actionBtnOutlineText: {
     color: COLORS.primary,
     fontSize: FONTS.sizes.sm,
+    fontWeight: '600',
+  },
+  linkBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    marginRight: SPACING.sm,
+  },
+  linkBtnText: {
+    marginLeft: 4,
+    fontSize: FONTS.sizes.xs,
+    color: COLORS.primary,
     fontWeight: '600',
   },
   emptyContainer: { alignItems: 'center', paddingVertical: 60 },
