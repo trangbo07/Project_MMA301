@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
+    ActivityIndicator,
+    Alert,
     FlatList,
     StyleSheet,
     Text,
@@ -9,21 +11,8 @@ import {
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import supabase from '../config/supabaseClient';
 import { COLORS, FONTS, RADIUS, SHADOWS, SPACING } from '../constants/theme';
-
-const BOOKINGS = [
-  {
-    id: 1, roomName: 'Phòng trọ Quận 1', address: '123 Đường ABC, Quận 1',
-    price: '2,500,000 VNĐ/tháng', status: 'confirmed',
-    bookingDate: '2024-01-15', moveInDate: '2024-02-01',
-  },
-  {
-    id: 2, roomName: 'Phòng trọ Quận 2', address: '456 Đường XYZ, Quận 2',
-    price: '2,000,000 VNĐ/tháng', status: 'pending',
-    bookingDate: '2024-01-20', moveInDate: '2024-02-15',
-  },
-];
-
 const statusMap = {
   confirmed: { label: 'Đã xác nhận', color: COLORS.success, bg: '#dcfce7' },
   pending: { label: 'Chờ xác nhận', color: '#ca8a04', bg: '#fef9c3' },
@@ -32,42 +21,91 @@ const statusMap = {
 
 export default function MyBookingsScreen() {
   const router = useRouter();
+  const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchBookings = useCallback(async () => {
+    try {
+      setLoading(true);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+      
+      const { data, error } = await supabase
+        .from('bookings')
+        .select('*, rooms(*)')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+        
+      if (error) throw error;
+      setBookings(data || []);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchBookings();
+  }, [fetchBookings]);
+
+  const handleCancel = (id) => {
+    Alert.alert('Hủy đặt phòng', 'Bạn có chắc chắn muốn hủy yêu cầu đặt phòng này?', [
+      { text: 'Không', style: 'cancel' },
+      { 
+        text: 'Hủy', 
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await supabase.from('bookings').update({ status: 'canceled' }).eq('id', id);
+            fetchBookings();
+          } catch(e) {
+            Alert.alert('Lỗi', 'Không thể hủy lúc này.');
+          }
+        }
+      }
+    ]);
+  };
 
   const renderItem = ({ item }) => {
     const s = statusMap[item.status] || statusMap.pending;
+    const r = item.rooms || {};
+    const bookingDate = new Date(item.created_at).toLocaleDateString('vi-VN');
+    const priceFormatted = r.price ? `${(Number(r.price) / 1000000).toFixed(1)} triệu/tháng` : 'Đang cập nhật';
     return (
       <View style={styles.card}>
         <View style={styles.cardHeader}>
-          <Text style={styles.cardTitle}>{item.roomName}</Text>
+          <Text style={styles.cardTitle}>{r.title || 'Phòng không tồn tại'}</Text>
           <View style={[styles.badge, { backgroundColor: s.bg }]}>
             <Text style={[styles.badgeText, { color: s.color }]}>{s.label}</Text>
           </View>
         </View>
         <View style={styles.infoRow}>
           <Ionicons name="location-outline" size={14} color={COLORS.gray500} />
-          <Text style={styles.infoText}>{item.address}</Text>
+          <Text style={styles.infoText}>{r.address || 'Đang cập nhật'}</Text>
         </View>
         <View style={styles.infoRow}>
           <Ionicons name="cash-outline" size={14} color={COLORS.gray500} />
-          <Text style={styles.infoText}>{item.price}</Text>
+          <Text style={styles.infoText}>{priceFormatted}</Text>
         </View>
         <View style={styles.infoRow}>
           <Ionicons name="calendar-outline" size={14} color={COLORS.gray500} />
-          <Text style={styles.infoText}>Ngày đặt: {item.bookingDate}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Ionicons name="home-outline" size={14} color={COLORS.gray500} />
-          <Text style={styles.infoText}>Nhận phòng: {item.moveInDate}</Text>
+          <Text style={styles.infoText}>Ngày đặt: {bookingDate}</Text>
         </View>
         <View style={styles.cardActions}>
           {item.status === 'pending' && (
-            <TouchableOpacity style={styles.cancelBtn}>
+            <TouchableOpacity style={styles.cancelBtn} onPress={() => handleCancel(item.id)}>
               <Text style={styles.cancelBtnText}>Hủy đặt phòng</Text>
             </TouchableOpacity>
           )}
-          <TouchableOpacity style={styles.detailBtn}>
-            <Text style={styles.detailBtnText}>Xem chi tiết</Text>
-          </TouchableOpacity>
+          {r.id && (
+            <TouchableOpacity style={styles.detailBtn} onPress={() => router.push(`/room/${r.id}`)}>
+              <Text style={styles.detailBtnText}>Xem phòng</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
     );
@@ -82,23 +120,27 @@ export default function MyBookingsScreen() {
         <Text style={styles.headerTitle}>Đặt phòng của tôi</Text>
       </View>
 
-      <FlatList
-        data={BOOKINGS}
-        renderItem={renderItem}
-        keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={{ padding: SPACING.lg }}
-        ItemSeparatorComponent={() => <View style={{ height: SPACING.md }} />}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Ionicons name="calendar-outline" size={48} color={COLORS.gray300} />
-            <Text style={styles.emptyTitle}>Bạn chưa có đặt phòng nào</Text>
-            <Text style={styles.emptySubtitle}>Hãy tìm và đặt phòng trọ phù hợp!</Text>
-            <TouchableOpacity style={styles.findBtn} onPress={() => router.push('/(tabs)/rooms')}>
-              <Text style={styles.findBtnText}>Tìm phòng ngay</Text>
-            </TouchableOpacity>
-          </View>
-        }
-      />
+      {loading ? (
+        <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 40 }} />
+      ) : (
+        <FlatList
+          data={bookings}
+          renderItem={renderItem}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={{ padding: SPACING.lg }}
+          ItemSeparatorComponent={() => <View style={{ height: SPACING.md }} />}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Ionicons name="calendar-outline" size={48} color={COLORS.gray300} />
+              <Text style={styles.emptyTitle}>Bạn chưa có đặt phòng nào</Text>
+              <Text style={styles.emptySubtitle}>Hãy tìm và đặt phòng trọ phù hợp!</Text>
+              <TouchableOpacity style={styles.findBtn} onPress={() => router.push('/(tabs)/rooms')}>
+                <Text style={styles.findBtnText}>Tìm phòng ngay</Text>
+              </TouchableOpacity>
+            </View>
+          }
+        />
+      )}
     </SafeAreaView>
   );
 }

@@ -71,6 +71,12 @@ export default function TabsLayout() {
           ),
         }}
       />
+      <Tabs.Screen 
+        name="favorites" 
+        options={{ 
+          href: null 
+        }} 
+      />
     </Tabs>
   );
 }

@@ -36,7 +36,6 @@ export default function AdminDashboard() {
 
   const menuItems = [
     { icon: 'home-outline', title: 'Quản lý phòng', desc: 'Thêm/sửa/xóa phòng', route: '/admin/rooms', enabled: true },
-    { icon: 'calendar-outline', title: 'Đơn đặt phòng', desc: 'Đang phát triển', enabled: false },
     { icon: 'people-outline', title: 'Người dùng', desc: 'Đang phát triển', enabled: false },
   ];
 

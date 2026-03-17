@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  Image, ActivityIndicator, Dimensions, Linking,
+  Image, ActivityIndicator, Dimensions, Linking, Alert
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,9 +17,25 @@ export default function RoomDetailScreen() {
   const [room, setRoom] = useState(null);
   const [loading, setLoading] = useState(true);
   const [imgIndex, setImgIndex] = useState(0);
+  const [user, setUser] = useState(null);
+  const [isFavorite, setIsFavorite] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
 
   useEffect(() => {
-    if (id) fetchRoom();
+    const init = async () => {
+      if (!id) return;
+      setLoading(true);
+      try {
+        const { data: { user: u } } = await supabase.auth.getUser();
+        setUser(u);
+        if (u) {
+          const { data: fav } = await supabase.from('favorites').select('id').eq('user_id', u.id).eq('room_id', id).maybeSingle();
+          if (fav) setIsFavorite(true);
+        }
+      } catch (e) {}
+      await fetchRoom();
+    };
+    init();
   }, [id]);
 
   const fetchRoom = async () => {
@@ -48,6 +64,74 @@ export default function RoomDetailScreen() {
       setRoom(normalized);
     } catch (_) {}
     finally { setLoading(false); }
+  };
+
+  const toggleFavorite = async () => {
+    if (!user) {
+      router.push('/(auth)/login');
+      return;
+    }
+    if (actionLoading) return;
+    setActionLoading(true);
+    try {
+      if (isFavorite) {
+        await supabase.from('favorites').delete().eq('user_id', user.id).eq('room_id', id);
+        setIsFavorite(false);
+      } else {
+        await supabase.from('favorites').insert({ user_id: user.id, room_id: id });
+        setIsFavorite(true);
+      }
+    } catch (e) {
+      Alert.alert('Lỗi', 'Không thể thao tác lúc này.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleBooking = async () => {
+    if (!user) {
+      router.push('/(auth)/login');
+      return;
+    }
+    Alert.alert(
+      'Xác nhận đặt phòng',
+      'Bạn muốn đặt phòng này? Quản trị viên sẽ liên hệ với bạn để xác nhận.',
+      [
+        { text: 'Hủy', style: 'cancel' },
+        { 
+          text: 'Đặt ngay', 
+          onPress: async () => {
+            if (actionLoading) return;
+            setActionLoading(true);
+            try {
+              const d = new Date();
+              d.setDate(d.getDate() + 7); // Mặc định ngày dọn vào là 7 ngày tới
+              const dateStr = d.toISOString().split('T')[0];
+              
+              const d2 = new Date(d);
+              d2.setMonth(d2.getMonth() + 1); // Cho thuê 1 tháng
+              const dateOutStr = d2.toISOString().split('T')[0];
+              
+              const { error } = await supabase.from('bookings').insert({
+                user_id: user.id,
+                room_id: String(id), 
+                status: 'pending',
+                check_in_date: dateStr,
+                check_out_date: dateOutStr,
+                total_price: room.price
+              });
+              if (error) throw error;
+              Alert.alert('Thành công', 'Đã gửi yêu cầu đặt phòng. Quản trị viên sẽ sớm xem xét.');
+            } catch (e) {
+              console.error('Booking Error:', e);
+              Alert.alert('Lỗi', `Không thể đặt phòng lúc này: ${e.message || JSON.stringify(e)}`);
+            } finally {
+              setActionLoading(false);
+            }
+          }
+        }
+      ]
+    );
   };
 
   const displayImages = useMemo(() => {
@@ -93,8 +177,8 @@ export default function RoomDetailScreen() {
         </TouchableOpacity>
         <Text style={styles.headerTitle} numberOfLines={1}>Chi tiết phòng</Text>
         <View style={styles.headerActions}>
-          <TouchableOpacity style={styles.headerBtn}>
-            <Ionicons name="heart-outline" size={22} color={COLORS.gray600} />
+          <TouchableOpacity style={styles.headerBtn} onPress={toggleFavorite} disabled={actionLoading}>
+            <Ionicons name={isFavorite ? "heart" : "heart-outline"} size={22} color={isFavorite ? COLORS.danger : COLORS.gray600} />
           </TouchableOpacity>
           <TouchableOpacity style={styles.headerBtn}>
             <Ionicons name="share-outline" size={22} color={COLORS.gray600} />
@@ -243,6 +327,13 @@ export default function RoomDetailScreen() {
           >
             <Text style={styles.zaloBtnText}>Zalo</Text>
           </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.bookBtn}
+            onPress={handleBooking}
+            disabled={actionLoading}
+          >
+            <Text style={styles.bookBtnText}>Đặt phòng</Text>
+          </TouchableOpacity>
         </View>
       </View>
     </SafeAreaView>
@@ -344,14 +435,20 @@ const styles = StyleSheet.create({
   bottomActions: { flexDirection: 'row' },
   callBtn: {
     backgroundColor: COLORS.success, borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm,
     marginRight: SPACING.sm,
   },
   zaloBtn: {
-    backgroundColor: COLORS.primary, borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.xl, paddingVertical: SPACING.sm,
+    backgroundColor: '#0068FF', borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm,
+    marginRight: SPACING.sm,
   },
   zaloBtnText: { color: COLORS.white, fontWeight: '700', fontSize: FONTS.sizes.md },
+  bookBtn: {
+    backgroundColor: COLORS.primary, borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm,
+  },
+  bookBtnText: { color: COLORS.white, fontWeight: '700', fontSize: FONTS.sizes.md },
   // Empty
   emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   emptyText: { fontSize: FONTS.sizes.lg, color: COLORS.gray400, marginTop: SPACING.md },
