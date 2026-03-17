@@ -147,7 +147,14 @@ export default function HomeScreen() {
           <View style={styles.headerRight}>
             {isLoggedIn ? (
               <TouchableOpacity onPress={() => router.push('/(tabs)/profile')}>
-                <Ionicons name="person-circle" size={32} color={COLORS.primary} />
+                {user?.user_metadata?.avatar_url || user?.user_metadata?.picture ? (
+                  <Image
+                    source={{ uri: user?.user_metadata?.avatar_url || user?.user_metadata?.picture }}
+                    style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: COLORS.primary }}
+                  />
+                ) : (
+                  <Ionicons name="person-circle" size={32} color={COLORS.primary} />
+                )}
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
