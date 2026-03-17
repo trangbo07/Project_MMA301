@@ -15,12 +15,34 @@ function getGoogleWebClientId() {
   return null;
 }
 
+function getGoogleIosClientId() {
+  const fromEnv = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+  if (fromEnv) return fromEnv;
+
+  const fromExtra = Constants.expoConfig?.extra?.googleIosClientId;
+  if (fromExtra) return fromExtra;
+
+  return null;
+}
+
+function getGoogleAndroidClientId() {
+  const fromEnv = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID;
+  if (fromEnv) return fromEnv;
+
+  const fromExtra = Constants.expoConfig?.extra?.googleAndroidClientId;
+  if (fromExtra) return fromExtra;
+
+  return null;
+}
+
 function ensureConfigured() {
   if (googleConfigured) return;
 
   const webClientId = getGoogleWebClientId();
   if (!webClientId) {
-    throw new Error('Thiếu EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID để đăng nhập Google native.');
+    throw new Error(
+      'Thiếu Google Client ID. Thêm EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID (và nếu cần ANDROID/IOS client id) rồi restart Expo.'
+    );
   }
 
   GoogleSignin.configure({
@@ -62,6 +84,18 @@ export async function signInGoogleNative() {
     if (error) throw error;
     return data?.user || null;
   } catch (err) {
+    // Common case when running in Expo Go / missing native module
+    if (
+      typeof err?.message === 'string' &&
+      (err.message.includes('Native module') ||
+        err.message.includes('RNGoogleSignin') ||
+        err.message.includes('not installed'))
+    ) {
+      throw new Error(
+        'Google Sign-In native chưa sẵn sàng. Bạn cần chạy bằng Dev Client/EAS build (không phải Expo Go) để dùng @react-native-google-signin/google-signin.'
+      );
+    }
+
     if (err?.code === statusCodes.SIGN_IN_CANCELLED) {
       return null;
     }

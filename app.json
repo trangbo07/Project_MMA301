@@ -9,9 +9,11 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.trohoalacmobile"
     },
     "android": {
+      "package": "com.trohoalacmobile",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -44,6 +46,16 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "googleWebClientId": {},
+      "googleIosClientId": {},
+      "googleAndroidClientId": {},
+      "router": {},
+      "eas": {
+        "projectId": "47c3e941-106d-4566-8cc6-b414ab0d6f7a"
+      }
+    },
+    "owner": "trangnk"
   }
 }

@@ -2,12 +2,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-    Alert,
-    KeyboardAvoidingView, Platform, ScrollView,
-    StyleSheet,
-    Text,
-    TextInput, TouchableOpacity,
-    View,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import supabase from '../../config/supabaseClient';
@@ -149,7 +152,10 @@ export default function LoginScreen() {
 
             {/* Google Login */}
             <TouchableOpacity
-              style={[styles.googleBtn, googleLoading && styles.loginBtnDisabled]}
+              style={[
+                styles.googleBtn,
+                googleLoading && styles.loginBtnDisabled,
+              ]}
               onPress={handleGoogleLogin}
               disabled={googleLoading || loading}
             >
@@ -158,7 +164,9 @@ export default function LoginScreen() {
                 {googleLoading ? 'Đang mở Google...' : 'Đăng nhập với Google'}
               </Text>
             </TouchableOpacity>
-            <Text style={styles.googleHint}>Google Sign-In chỉ dùng trên app mobile.</Text>
+            <Text style={styles.googleHint}>
+              Đăng nhập Google sử dụng trình duyệt an toàn, hỗ trợ cả web và mobile.
+            </Text>
 
             {/* Register Link */}
             <View style={styles.registerRow}>
