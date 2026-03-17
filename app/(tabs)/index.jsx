@@ -2,16 +2,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-    ActivityIndicator,
-    Dimensions, FlatList,
-    Image,
+  ActivityIndicator,
+  Dimensions, FlatList,
+  Image,
   Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import supabase from '../../config/supabaseClient';
@@ -139,7 +139,7 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Image
-              source={require('../../assets/images/icon.png')}
+              source={require('../../assets/images/logo.png')}
               style={styles.logo}
             />
             <Text style={styles.logoText}>TRỌ HOÀ LẠC</Text>
@@ -163,10 +163,10 @@ export default function HomeScreen() {
         {/* Hero Section */}
         <View style={styles.heroSection}>
           <View style={styles.heroGradient}>
-            <Text style={styles.heroTitle}>TÌM NHANH, KIẾM DỄ</Text>
-            <Text style={styles.heroHighlight}>TRỌ MỚI HOÀ LẠC</Text>
+            <Text style={styles.heroTitle}>HÒA LẠC CÓ TRỌ</Text>
+            <Text style={styles.heroHighlight}>XINH 🎀</Text>
             <Text style={styles.heroSubtitle}>
-              Trang thông tin và cho thuê phòng trọ nhanh chóng, hiệu quả
+              Khám phá ngay các tin trọ HOT nhất, chất lượng, giá tốt ở Hòa Lạc.
             </Text>
           </View>
         </View>
@@ -205,6 +205,25 @@ export default function HomeScreen() {
             />
           </View>
 
+          <View style={styles.quickFilterRow}>
+            <TouchableOpacity
+              style={styles.quickFilterChip}
+              activeOpacity={0.85}
+              onPress={() => router.push('/(tabs)/rooms')}
+            >
+              <Text style={styles.quickFilterLabel}>Mức giá</Text>
+              <Ionicons name="chevron-down" size={14} color={COLORS.gray600} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.quickFilterChip}
+              activeOpacity={0.85}
+              onPress={() => router.push('/(tabs)/rooms')}
+            >
+              <Text style={styles.quickFilterLabel}>Diện tích</Text>
+              <Ionicons name="chevron-down" size={14} color={COLORS.gray600} />
+            </TouchableOpacity>
+          </View>
+
           <TouchableOpacity style={styles.searchBtn} onPress={handleSearch}>
             <Ionicons name="search" size={18} color={COLORS.white} />
             <Text style={styles.searchBtnText}>Tìm kiếm</Text>
@@ -212,29 +231,33 @@ export default function HomeScreen() {
 
         </View>
 
-        {/* Promo Banners */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.promoScroll}
-          contentContainerStyle={{ paddingHorizontal: SPACING.lg }}
-        >
-          <View style={[styles.promoBanner, { backgroundColor: '#1e293b' }]}>
-            <Text style={styles.promoTitle}>KHỞI ĐẦU VÀNG</Text>
-            <Text style={styles.promoSubtitle}>NHẬN QUÀ HOÀNH TRÁNG</Text>
-            <View style={styles.promoBadge}>
-              <Text style={styles.promoBadgeText}>30%</Text>
+        {/* Partner banners */}
+        <View style={styles.partnerWrapper}>
+          <Text style={styles.partnerTitle}>Đơn vị đồng hành</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.promoScroll}
+            contentContainerStyle={{ paddingHorizontal: SPACING.lg }}
+          >
+            <View style={styles.partnerCard}>
+              <Image
+                source={require('../../assets/images/YoungHouse.png')}
+                style={styles.partnerLogo}
+                resizeMode="contain"
+              />
+              <Text style={styles.partnerName}>YoungHouse Hòa Lạc</Text>
             </View>
-          </View>
-          <View style={[styles.promoBanner, { backgroundColor: '#7c3aed' }]}>
-            <Text style={styles.promoTitle}>GÓI QUẢNG CÁO</Text>
-            <Text style={styles.promoSubtitle}>GIẢM ĐẾN 50%</Text>
-          </View>
-          <View style={[styles.promoBanner, { backgroundColor: '#059669' }]}>
-            <Text style={styles.promoTitle}>NẠP TIỀN HÔM NAY</Text>
-            <Text style={styles.promoSubtitle}>Nhận ưu đãi 10%</Text>
-          </View>
-        </ScrollView>
+            <View style={styles.partnerCard}>
+              <Image
+                source={require('../../assets/images/skyhome.png')}
+                style={styles.partnerLogo}
+                resizeMode="contain"
+              />
+              <Text style={styles.partnerName}>SkyHome Hòa Lạc</Text>
+            </View>
+          </ScrollView>
+        </View>
 
         {/* Hot Listings */}
         <View style={styles.sectionHeader}>
@@ -255,7 +278,56 @@ export default function HomeScreen() {
           scrollEnabled
         />
 
-        <View style={{ height: 120 }} />
+        {/* Footer */}
+        <View style={styles.footer}>
+          <View style={styles.footerHeader}>
+            <Image
+              source={require('../../assets/images/logo.png')}
+              style={styles.footerLogo}
+            />
+            <View style={styles.footerSocialRow}>
+              <Ionicons name="logo-facebook" size={18} color={COLORS.gray700} />
+              <Ionicons name="logo-twitter" size={18} color={COLORS.gray700} />
+              <Ionicons name="logo-youtube" size={18} color={COLORS.gray700} />
+              <Ionicons name="logo-instagram" size={18} color={COLORS.gray700} />
+            </View>
+          </View>
+
+          <View style={styles.footerColumns}>
+            <View style={styles.footerCol}>
+              <Text style={styles.footerColTitle}>Hệ thống</Text>
+              <Text style={styles.footerLink}>Trang chủ</Text>
+              <Text style={styles.footerLink}>Phòng trọ</Text>
+              <Text style={styles.footerLink}>Pass Phòng</Text>
+              <Text style={styles.footerLink}>Yêu thích</Text>
+              <Text style={styles.footerLink}>Blog</Text>
+            </View>
+
+            <View style={styles.footerCol}>
+              <Text style={styles.footerColTitle}>Thông tin</Text>
+              <Text style={styles.footerLink}>Về chúng tôi</Text>
+              <Text style={styles.footerLink}>Liên hệ</Text>
+              <Text style={styles.footerLink}>Điều khoản và điều kiện</Text>
+              <Text style={styles.footerLink}>Chính sách bảo mật</Text>
+            </View>
+
+            <View style={styles.footerCol}>
+              <Text style={styles.footerColTitle}>Kết nối với Trohoalac.com</Text>
+              <Text style={styles.footerLink}>Facebook</Text>
+              <Text style={styles.footerLink}>Zalo</Text>
+              <Text style={styles.footerLink}>TikTok</Text>
+              <Text style={styles.footerLink}>YouTube</Text>
+            </View>
+
+            <View style={styles.footerCol}>
+              <Text style={styles.footerColTitle}>Đơn vị đồng hành</Text>
+              <Text style={styles.footerLink}>YoungHouse Hòa Lạc</Text>
+              <Text style={styles.footerLink}>SkyHome Hòa Lạc</Text>
+              <Text style={styles.footerLink}>Hòa Lạc Apartment</Text>
+              <Text style={styles.footerLink}>V Village</Text>
+            </View>
+          </View>
+        </View>
       </ScrollView>
 
       {isChatOpen && (
@@ -351,7 +423,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+  container: { flex: 1, backgroundColor: '#fff7f2' },
   // Header
   header: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
@@ -370,16 +442,34 @@ const styles = StyleSheet.create({
   // Hero
   heroSection: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.lg },
   heroGradient: {
-    backgroundColor: COLORS.gray800, borderRadius: RADIUS.lg,
-    padding: SPACING.xxl, ...SHADOWS.medium,
+    borderRadius: RADIUS.xl,
+    paddingHorizontal: SPACING.xl,
+    paddingVertical: SPACING.xxl,
+    backgroundColor: '#fde4cf',
+    ...SHADOWS.medium,
   },
-  heroTitle: { color: COLORS.white, fontSize: FONTS.sizes.xxl, fontWeight: '800' },
-  heroHighlight: { color: COLORS.secondary, fontSize: FONTS.sizes.xxxl, fontWeight: '900', marginTop: SPACING.xs },
-  heroSubtitle: { color: COLORS.gray300, fontSize: FONTS.sizes.sm, marginTop: SPACING.sm, lineHeight: 20 },
+  heroTitle: { color: COLORS.text, fontSize: FONTS.sizes.xxl, fontWeight: '800' },
+  heroHighlight: {
+    color: COLORS.secondary,
+    fontSize: FONTS.sizes.xxxl,
+    fontWeight: '900',
+    marginTop: SPACING.xs,
+  },
+  heroSubtitle: {
+    color: COLORS.gray600,
+    fontSize: FONTS.sizes.sm,
+    marginTop: SPACING.sm,
+    lineHeight: 20,
+  },
   // Search
   searchContainer: {
-    margin: SPACING.lg, backgroundColor: COLORS.white,
-    borderRadius: RADIUS.lg, padding: SPACING.lg, ...SHADOWS.medium,
+    marginHorizontal: SPACING.lg,
+    marginTop: -SPACING.xl,
+    marginBottom: SPACING.lg,
+    backgroundColor: COLORS.white,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.lg,
+    ...SHADOWS.medium,
   },
   tabRow: { flexDirection: 'row', marginBottom: SPACING.md },
   tab: {
@@ -397,6 +487,29 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: COLORS.border, marginBottom: SPACING.md,
   },
   searchInput: { flex: 1, marginLeft: SPACING.sm, fontSize: FONTS.sizes.md, color: COLORS.text },
+  quickFilterRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.md,
+  },
+  quickFilterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flex: 1,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.gray50,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginRight: SPACING.sm,
+  },
+  quickFilterLabel: {
+    fontSize: FONTS.sizes.sm,
+    color: COLORS.gray700,
+    fontWeight: '500',
+  },
   searchBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     backgroundColor: COLORS.secondary, borderRadius: RADIUS.md,
@@ -507,24 +620,46 @@ const styles = StyleSheet.create({
   aiScoreText: { fontSize: FONTS.sizes.sm, fontWeight: '800', color: COLORS.primaryDark },
   aiEmptyText: { marginTop: SPACING.sm, fontSize: FONTS.sizes.xs, color: COLORS.gray600 },
   // Promo
-  promoScroll: { marginTop: SPACING.xl },
-  promoBanner: {
-    width: width * 0.7, borderRadius: RADIUS.lg,
-    padding: SPACING.xl, marginRight: SPACING.md, minHeight: 140,
-    justifyContent: 'center',
+  partnerWrapper: {
+    marginTop: SPACING.xl,
+    marginBottom: SPACING.xxl,
+    paddingBottom: SPACING.md,
   },
-  promoTitle: { color: COLORS.white, fontSize: FONTS.sizes.lg, fontWeight: '800' },
-  promoSubtitle: { color: '#fbbf24', fontSize: FONTS.sizes.md, fontWeight: '600', marginTop: SPACING.xs },
-  promoBadge: {
-    position: 'absolute', right: 16, top: 16,
-    backgroundColor: '#ef4444', borderRadius: RADIUS.full,
-    width: 44, height: 44, justifyContent: 'center', alignItems: 'center',
+  partnerTitle: {
+    paddingHorizontal: SPACING.lg,
+    fontSize: FONTS.sizes.sm,
+    fontWeight: '700',
+    color: COLORS.gray700,
+    marginBottom: SPACING.sm,
   },
-  promoBadgeText: { color: COLORS.white, fontWeight: '900', fontSize: FONTS.sizes.sm },
+  promoScroll: { },
+  partnerCard: {
+    width: width * 0.5,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.lg,
+    marginRight: SPACING.md,
+    backgroundColor: COLORS.white,
+    alignItems: 'flex-start',
+    ...SHADOWS.small,
+  },
+  partnerLogo: {
+    width: 100,
+    height: 40,
+    marginBottom: SPACING.sm,
+  },
+  partnerName: {
+    fontSize: FONTS.sizes.sm,
+    fontWeight: '600',
+    color: COLORS.gray700,
+  },
   // Section
   sectionHeader: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: SPACING.lg, marginTop: SPACING.xxl, marginBottom: SPACING.md,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: SPACING.lg,
+    marginTop: SPACING.xxl,
+    marginBottom: SPACING.lg,
   },
   sectionTitle: { fontSize: FONTS.sizes.lg, fontWeight: '800', color: COLORS.text },
   seeAllText: { fontSize: FONTS.sizes.sm, color: COLORS.primary, fontWeight: '600' },
@@ -551,4 +686,48 @@ const styles = StyleSheet.create({
   metaTagText: { fontSize: FONTS.sizes.xs, color: COLORS.gray600 },
   addressRow: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
   roomAddress: { fontSize: FONTS.sizes.xs, color: COLORS.gray500, marginLeft: 3, flex: 1 },
+  // Footer
+  footer: {
+    marginTop: SPACING.xxl,
+    paddingHorizontal: SPACING.lg,
+    paddingBottom: SPACING.xxl,
+    paddingTop: SPACING.lg,
+    backgroundColor: COLORS.white,
+  },
+  footerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.lg,
+  },
+  footerLogo: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+  },
+  footerSocialRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+  },
+  footerColumns: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: SPACING.sm,
+  },
+  footerCol: {
+    width: '50%',
+    marginBottom: SPACING.lg,
+  },
+  footerColTitle: {
+    fontSize: FONTS.sizes.sm,
+    fontWeight: '700',
+    color: COLORS.gray800,
+    marginBottom: SPACING.sm,
+  },
+  footerLink: {
+    fontSize: FONTS.sizes.xs,
+    color: COLORS.gray600,
+    marginBottom: 4,
+  },
 });
